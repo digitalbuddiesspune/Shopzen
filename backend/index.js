@@ -29,6 +29,13 @@ console.log(
   Boolean(process.env.RAZORPAY_KEY_ID),
   Boolean(process.env.RAZORPAY_KEY_SECRET)
 );
+console.log(
+  'Pine Labs env loaded:',
+  Boolean(process.env.PINELABS_CLIENT_ID),
+  Boolean(process.env.PINELABS_CLIENT_SECRET),
+  'env:',
+  process.env.PINELABS_ENV || 'production'
+);
 
 const server = express();
 
@@ -56,6 +63,10 @@ const corsOptions = {
       origin === 'null' ||
       allowedOrigins.has(origin) ||
       origin.includes('payu.in') ||
+      origin.includes('pinepg.in') ||
+      origin.includes('pluralpay.in') ||
+      origin.includes('pluralonline.com') ||
+      origin.includes('pinelabs.com') ||
       origin.includes('localhost') ||
       origin.includes('127.0.0.1')
     ) {
@@ -72,7 +83,14 @@ const corsOptions = {
 server.use(cors(corsOptions));
 server.options(/.*/, cors(corsOptions));
 
-server.use(express.json({ limit: '10mb' })); // Increase limit to handle base64 images
+server.use(
+  express.json({
+    limit: '10mb',
+    verify: (req, _res, buf) => {
+      req.rawBody = buf.toString('utf8');
+    },
+  })
+); // Increase limit to handle base64 images
 server.use(express.urlencoded({ extended: true, limit: '10mb' }));
 server.use(cookieParser());
 

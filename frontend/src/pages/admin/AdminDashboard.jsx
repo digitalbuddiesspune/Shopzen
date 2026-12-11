@@ -304,7 +304,11 @@ const AdminDashboard = () => {
                             <span className="truncate">{new Date(o.createdAt).toLocaleString()}</span>
                           </div>
                           <div className="text-xs font-semibold text-gray-700">
-                            {o.razorpayPaymentId ? 'Paid' : 'Pending Payment'}
+                            {o.status === 'failed'
+                              ? 'Payment Failed'
+                              : o.status === 'paid' || o.razorpayPaymentId || o.payuMihpayid || o.pineLabsPaymentId
+                              ? 'Paid'
+                              : 'Pending Payment'}
                           </div>
                         </div>
                       </div>

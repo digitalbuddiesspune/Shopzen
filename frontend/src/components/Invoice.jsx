@@ -20,6 +20,9 @@ const formatAddressBlock = (addr = {}) =>
 const paymentModeLabel = (method) => {
   if (method === 'COD') return 'Cash on Delivery';
   if (method === 'Manual') return 'Manual';
+  if (method === 'PineLabs') return 'Online (Pine Labs)';
+  if (method === 'PayU') return 'Online (PayU)';
+  if (method === 'Razorpay') return 'Online (Razorpay)';
   return 'Online';
 };
 
@@ -107,7 +110,12 @@ const Invoice = ({
     [shippingAddress.city, shippingAddress.state].filter(Boolean).join(', ')
     || 'Gurugram, Haryana';
 
-  const txnId = order.orderTxnId || order.payuTxnId || order.razorpayPaymentId;
+  const txnId =
+    order.orderTxnId ||
+    order.pineLabsPaymentId ||
+    order.pineLabsOrderId ||
+    order.payuTxnId ||
+    order.razorpayPaymentId;
 
   const getItemTitle = (item) => {
     const product = item.product || {};

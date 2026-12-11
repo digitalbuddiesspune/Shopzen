@@ -258,6 +258,22 @@ export const initiatePayuPayment = async () => {
   return res.json();
 };
 
+export const initiatePineLabsPayment = async (payload = {}) => {
+  const res = await fetch(`${API_URL}/payment/pinelabs/initiate`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify(payload),
+    credentials: "include",
+  });
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    const error = new Error(errorData.error || "Failed to initiate Pine Labs payment");
+    error.response = errorData;
+    throw error;
+  }
+  return res.json();
+};
+
 
 // ---------------------------------------------------------
 // ORDERS

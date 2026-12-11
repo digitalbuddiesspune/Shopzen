@@ -4,7 +4,11 @@ import {
   verifyPayment, 
   createCodOrder, 
   initiatePayuPayment, 
-  handlePayuResponse 
+  handlePayuResponse,
+  initiatePineLabsPayment,
+  handlePineLabsCallback,
+  handlePineLabsWebhook,
+  getPineLabsOrderStatus
 } from '../controllers/payment.controller.js';
 import auth from '../middleware/auth.js';
 
@@ -20,5 +24,12 @@ router.post('/cod', auth, createCodOrder);
 // PayU Routes
 router.post('/payu/initiate', auth, initiatePayuPayment);
 router.post('/payu/response', handlePayuResponse);
+
+// Pine Labs Online Routes
+router.post('/pinelabs/initiate', auth, initiatePineLabsPayment);
+router.get('/pinelabs/callback', handlePineLabsCallback);
+router.post('/pinelabs/callback', handlePineLabsCallback);
+router.post('/pinelabs/webhook', handlePineLabsWebhook);
+router.get('/pinelabs/status/:orderId', auth, getPineLabsOrderStatus);
 
 export default router;

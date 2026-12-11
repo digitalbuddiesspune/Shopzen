@@ -141,12 +141,22 @@ const AdminOrders = () => {
 
   const formatINR = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 
+  const isOrderPaid = (o) =>
+    Boolean(
+      o &&
+        o.status !== 'failed' &&
+        (o.status === 'paid' || o.razorpayPaymentId || o.payuMihpayid || o.pineLabsPaymentId)
+    );
+
+  const getOrderPaymentId = (o) =>
+    o?.pineLabsPaymentId || o?.pineLabsOrderId || o?.payuMihpayid || o?.payuTxnId || o?.razorpayPaymentId || '';
+
   // Calculate stats
   const stats = useMemo(() => {
     const totalRevenue = orders.reduce((sum, o) => sum + (o.amount || 0), 0);
     const pendingOrders = orders.filter(o => ['created', 'confirmed'].includes(o.status?.toLowerCase())).length;
     const deliveredOrders = orders.filter(o => o.status?.toLowerCase() === 'delivered').length;
-    const paidOrders = orders.filter(o => o.razorpayPaymentId).length;
+    const paidOrders = orders.filter(o => isOrderPaid(o)).length;
     return { totalRevenue, pendingOrders, deliveredOrders, paidOrders };
   }, [orders]);
 
@@ -340,7 +350,7 @@ const AdminOrders = () => {
                           </div>
                         </td>
                         <td className="px-4 py-3">
-                          <PaymentBadge paymentStatus={o.status === 'failed' ? 'failed' : o.razorpayPaymentId ? 'paid' : 'pending'} />
+                          <PaymentBadge paymentStatus={o.status === 'failed' ? 'failed' : isOrderPaid(o) ? 'paid' : 'pending'} />
                         </td>
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-2">
@@ -455,7 +465,7 @@ const AdminOrders = () => {
                       </div>
                       <div>
                         <label className="text-xs text-gray-600 mb-1 block">Payment Status</label>
-                        <PaymentBadge paymentStatus={o.status === 'failed' ? 'failed' : o.razorpayPaymentId ? 'paid' : 'pending'} />
+                        <PaymentBadge paymentStatus={o.status === 'failed' ? 'failed' : isOrderPaid(o) ? 'paid' : 'pending'} />
                       </div>
                     </div>
                     <div className="flex items-center gap-2 pt-3 border-t border-gray-200">
@@ -603,12 +613,18 @@ const AdminOrders = () => {
                     </div>
                     <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 sm:gap-0">
                       <span className="text-gray-600">Payment Status:</span>
-                      <PaymentBadge paymentStatus={viewingOrder.status === 'failed' ? 'failed' : viewingOrder.razorpayPaymentId ? 'paid' : 'pending'} />
+                      <PaymentBadge paymentStatus={viewingOrder.status === 'failed' ? 'failed' : isOrderPaid(viewingOrder) ? 'paid' : 'pending'} />
                     </div>
-                    {viewingOrder.razorpayPaymentId && (
+                    {viewingOrder.paymentMethod && (
+                      <div className="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-0">
+                        <span className="text-gray-600">Payment Method:</span>
+                        <span className="font-semibold text-gray-900">{viewingOrder.paymentMethod}</span>
+                      </div>
+                    )}
+                    {getOrderPaymentId(viewingOrder) && (
                       <div className="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-0">
                         <span className="text-gray-600">Payment ID:</span>
-                        <span className="font-mono text-xs text-gray-700 break-all">{viewingOrder.razorpayPaymentId}</span>
+                        <span className="font-mono text-xs text-gray-700 break-all">{getOrderPaymentId(viewingOrder)}</span>
                       </div>
                     )}
                     <div className="pt-2 border-t border-amber-300 flex justify-between items-center">

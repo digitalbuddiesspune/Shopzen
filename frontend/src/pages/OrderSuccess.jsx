@@ -19,6 +19,16 @@ const OrderSuccess = () => {
   const [isVisible, setIsVisible] = useState(false);
   const paymentMethod = searchParams.get('method') || 'COD';
   const orderId = searchParams.get('orderId') || '';
+
+  const getPaymentMethodLabel = (method) => {
+    const normalized = String(method || '').toLowerCase();
+    if (normalized === 'cod') return 'Cash on Delivery';
+    if (normalized === 'pinelabs') return 'Online Payment (Pine Labs)';
+    if (normalized === 'payu') return 'Online Payment (PayU)';
+    if (normalized === 'razorpay') return 'Online Payment (Razorpay)';
+    return 'Online Payment';
+  };
+  const paymentMethodLabel = getPaymentMethodLabel(order?.paymentMethod || paymentMethod);
   
   // Generate order number from orderId or create a random one
   const orderNumber = orderId ? orderId.slice(-8).toUpperCase() : `ORD${Date.now().toString().slice(-8)}`;
@@ -186,9 +196,9 @@ const OrderSuccess = () => {
               <span className="text-sm font-semibold text-black">Payment Method</span>
             </div>
             <p className="text-lg font-semibold text-black mb-1">
-              {paymentMethod === 'COD' ? 'Cash on Delivery' : 'Online Payment'}
+              {paymentMethodLabel}
             </p>
-            {paymentMethod === 'COD' && (
+            {paymentMethod.toUpperCase() === 'COD' && (
               <p className="text-sm text-black">Pay on delivery</p>
             )}
           </div>
@@ -210,7 +220,7 @@ const OrderSuccess = () => {
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-black">Payment Method</span>
-                <span className="font-medium text-black">{paymentMethod === 'COD' ? 'Cash on Delivery' : 'Online Payment'}</span>
+                <span className="font-medium text-black">{paymentMethodLabel}</span>
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-black">Order Date</span>

@@ -1246,7 +1246,13 @@ export default function FlipkartAccountSettings() {
                                     {order.paymentMethod && (
                                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-pink-100 text-black border border-pink-200">
                                         <FiCreditCard className="w-3 h-3" />
-                                        {order.paymentMethod === 'COD' ? 'Cash on Delivery' : 'Online Payment'}
+                                        {order.paymentMethod === 'COD'
+                                          ? 'Cash on Delivery'
+                                          : order.paymentMethod === 'PineLabs'
+                                          ? 'Online (Pine Labs)'
+                                          : order.paymentMethod === 'PayU'
+                                          ? 'Online (PayU)'
+                                          : 'Online Payment'}
                                       </span>
                                     )}
                                   </div>

@@ -57,7 +57,15 @@ function buildInvoiceHtml({ order, items, customerName, customerEmail }) {
   const placeOfSupply =
     [shipping.city, shipping.state].filter(Boolean).join(', ') || 'Gurugram, Haryana';
   const paymentMode =
-    order.paymentMethod === 'COD' ? 'Cash on Delivery' : order.paymentMethod === 'Manual' ? 'Manual' : 'Online';
+    order.paymentMethod === 'COD'
+      ? 'Cash on Delivery'
+      : order.paymentMethod === 'Manual'
+      ? 'Manual'
+      : order.paymentMethod === 'PineLabs'
+      ? 'Online (Pine Labs)'
+      : order.paymentMethod === 'PayU'
+      ? 'Online (PayU)'
+      : 'Online';
   const paymentStatus =
     order.status === 'failed' ? 'Failed' : order.paymentMethod === 'COD' ? 'Pending' : 'Paid';
 

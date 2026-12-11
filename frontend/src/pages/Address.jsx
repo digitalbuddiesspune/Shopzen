@@ -1,7 +1,7 @@
 import React, { useState, useContext, useRef, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
-import { getMyAddress, saveMyAddress, deleteAddressById, updateAddressById, createPaymentOrder, verifyPayment, createCodOrder, initiatePayuPayment } from '../services/api';
+import { getMyAddress, saveMyAddress, deleteAddressById, updateAddressById, createPaymentOrder, verifyPayment, createCodOrder, initiatePayuPayment, initiatePineLabsPayment } from '../services/api';
 import ScrollToTop from '../components/ScrollToTop';
 
 const indianStates = [
@@ -70,7 +70,8 @@ export default function AddressForm() {
   const location = useLocation();
   const [showSuccess, setShowSuccess] = useState(false);
   const [showForm, setShowForm] = useState(true);
-  const [paymentMethod, setPaymentMethod] = useState('payu'); // 'payu', 'razorpay', or 'cod'
+  const [paymentMethod, setPaymentMethod] = useState('payu'); // 'payu', 'pinelabs', 'razorpay', or 'cod'
+  const [processingPayment, setProcessingPayment] = useState(false);
   const { cart, cartTotal: total, loadCart } = useCart();
 
   useEffect(() => {
@@ -109,10 +110,12 @@ export default function AddressForm() {
       alert('Please save your delivery address first.');
       return;
     }
+    if (processingPayment) return;
     
     // Handle Cash on Delivery
     if (paymentMethod === 'cod') {
       try {
+        setProcessingPayment(true);
         const result = await createCodOrder();
         if (result && result.success) {
           localStorage.setItem('lastOrderTotal', priceDetails.total.toString());
@@ -127,13 +130,40 @@ export default function AddressForm() {
         console.error('COD order error:', e);
         const errorMsg = e?.message || e?.response?.error || 'Failed to place COD order. Please try again.';
         alert(errorMsg);
+      } finally {
+        setProcessingPayment(false);
+      }
+      return;
+    }
+
+    // Handle Pine Labs Online Payment Gateway
+    if (paymentMethod === 'pinelabs') {
+      let redirecting = false;
+      try {
+        setProcessingPayment(true);
+        const res = await initiatePineLabsPayment({ addressId: selectedAddressId });
+        if (res && res.success && res.redirectUrl) {
+          localStorage.setItem('lastOrderTotal', priceDetails.total.toString());
+          redirecting = true;
+          window.location.href = res.redirectUrl;
+          return;
+        } else {
+          alert(res?.error || 'Failed to initiate Pine Labs payment. Please try again.');
+        }
+      } catch (e) {
+        console.error('Pine Labs payment error:', e);
+        alert(e?.message || 'Unable to start Pine Labs payment. Please try another method.');
+      } finally {
+        if (!redirecting) setProcessingPayment(false);
       }
       return;
     }
 
     // Handle PayU Payment Gateway
     if (paymentMethod === 'payu') {
+      let redirecting = false;
       try {
+        setProcessingPayment(true);
         const res = await initiatePayuPayment();
         if (res && res.success && res.action && res.params) {
           // Store order total before redirecting
@@ -153,13 +183,17 @@ export default function AddressForm() {
           });
 
           document.body.appendChild(form);
+          redirecting = true;
           form.submit();
+          return;
         } else {
           alert(res?.error || 'Failed to initiate PayU payment. Please try again.');
         }
       } catch (e) {
         console.error('PayU payment error:', e);
         alert(e?.message || 'Unable to start PayU payment. Please try another method.');
+      } finally {
+        if (!redirecting) setProcessingPayment(false);
       }
       return;
     }
@@ -1050,14 +1084,40 @@ export default function AddressForm() {
                       className="w-4 h-4 text-pink-500 focus:ring-pink-500 flex-shrink-0 accent-pink-500"
                     />
                     <div className="flex-1 min-w-0">
-                      <div className="font-bold text-xs sm:text-sm text-gray-900 flex items-center gap-1.5">
-                        <span>Pay Online (UPI, Cards, NetBanking)</span>
+                      <div className="font-bold text-xs sm:text-sm text-gray-900 flex items-center gap-1.5 flex-wrap">
+                        <span>Pay Online via PayU</span>
                         <span className="bg-green-100 text-green-800 text-[10px] font-bold px-1.5 py-0.5 rounded">FAST</span>
                       </div>
-                      <div className="text-xs text-gray-500 mt-0.5">Instant checkout via GPay, PhonePe, Paytm, Cards & NetBanking</div>
+                      <div className="text-xs text-gray-500 mt-0.5">UPI, GPay, PhonePe, Paytm, Cards & NetBanking</div>
                     </div>
                     <svg className="w-5 h-5 text-pink-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+                    </svg>
+                  </label>
+
+                  {/* Pine Labs Online Payment */}
+                  <label className={`flex items-center gap-2 sm:gap-3 p-2.5 sm:p-3.5 rounded-xl border-2 cursor-pointer transition-all ${
+                    paymentMethod === 'pinelabs' 
+                      ? 'border-pink-500 bg-pink-50/50 shadow-sm' 
+                      : 'border-gray-200 hover:border-gray-300 bg-white'
+                  }`}>
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      value="pinelabs"
+                      checked={paymentMethod === 'pinelabs'}
+                      onChange={(e) => setPaymentMethod(e.target.value)}
+                      className="w-4 h-4 text-pink-500 focus:ring-pink-500 flex-shrink-0 accent-pink-500"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <div className="font-bold text-xs sm:text-sm text-gray-900 flex items-center gap-1.5 flex-wrap">
+                        <span>Pay Online via Pine Labs</span>
+                        <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-1.5 py-0.5 rounded">EMI &amp; UPI</span>
+                      </div>
+                      <div className="text-xs text-gray-500 mt-0.5">Cards, UPI, EMI, Wallets & NetBanking via Pine Labs Online</div>
+                    </div>
+                    <svg className="w-5 h-5 text-emerald-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                     </svg>
                   </label>
 
@@ -1089,14 +1149,24 @@ export default function AddressForm() {
 
             <button 
               onClick={handlePayment}
-              disabled={!hasSavedAddress}
+              disabled={!hasSavedAddress || processingPayment}
               className={`w-full mt-3 sm:mt-4 py-3 sm:py-4 px-3 sm:px-4 rounded-lg sm:rounded-xl transition-all text-sm sm:text-base font-bold cursor-pointer shadow-lg ${
-                hasSavedAddress 
+                hasSavedAddress && !processingPayment
                   ? 'bg-pink-500 hover:bg-pink-600 text-white hover:shadow-xl transform hover:scale-105 active:scale-95' 
                   : 'bg-gray-300 text-gray-600 cursor-not-allowed'
               }`}
             >
-              {paymentMethod === 'cod' ? 'PLACE ORDER (COD)' : 'PROCEED TO PAYMENT'}
+              {processingPayment
+                ? paymentMethod === 'pinelabs'
+                  ? 'REDIRECTING TO PINE LABS...'
+                  : paymentMethod === 'payu'
+                  ? 'REDIRECTING TO PAYU...'
+                  : 'PLACING ORDER...'
+                : paymentMethod === 'cod'
+                ? 'PLACE ORDER (COD)'
+                : paymentMethod === 'pinelabs'
+                ? 'PAY WITH PINE LABS'
+                : 'PROCEED TO PAYMENT'}
             </button>
           </div>
         </div>
